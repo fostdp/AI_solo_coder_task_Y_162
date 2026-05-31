@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>纳米流体导热增强模拟</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>🔬 纳米流体导热增强模拟</h1>
+      <p class="subtitle">Nanofluid Thermal Conductivity Enhancement Simulation</p>
+    </header>
+
+    <div class="main-content">
+      <div class="left-panel">
+        <div class="canvas-container">
+          <div class="view-tabs">
+            <button class="view-tab-btn active" data-view="2d">📐 2D视图</button>
+            <button class="view-tab-btn" data-view="3d">🌐 3D WebGL视图</button>
+          </div>
+          <canvas id="simulationCanvas" width="800" height="600"></canvas>
+          <canvas id="webglCanvas" width="800" height="600" style="display:none;"></canvas>
+          <div class="canvas-overlay">
+            <span id="particleCountLabel">颗粒数: 0</span>
+            <span id="animationStatus">状态: 运行中</span>
+          </div>
+        </div>
+
+        <div class="data-display">
+          <div class="data-card">
+            <h3>导热系数 (k)</h3>
+            <div class="value" id="thermalConductivity">0.613</div>
+            <div class="unit">W/m·K</div>
+            <div class="ratio" id="thermalConductivityRatio">+0.00%</div>
+          </div>
+          <div class="data-card">
+            <h3>黏度 (μ)</h3>
+            <div class="value" id="viscosity">0.890</div>
+            <div class="unit">mPa·s</div>
+            <div class="ratio" id="viscosityRatio">+0.00%</div>
+          </div>
+          <div class="data-card">
+            <h3>布朗运动系数</h3>
+            <div class="value" id="brownianCoeff">0.000</div>
+            <div class="unit">m²/s</div>
+          </div>
+          <div class="data-card">
+            <h3>努塞尔数</h3>
+            <div class="value" id="nusseltNumber">0.00</div>
+            <div class="unit">Nu</div>
+          </div>
+          <div class="data-card">
+            <h3>📊 团聚动力学</h3>
+            <div id="aggregationInfo">
+              <div style="font-size: 11px; opacity: 0.8;">
+                <div>团聚数: 1.0</div>
+                <div>分形维数: 1.80</div>
+                <div>逾渗阈值: 3.0%</div>
+                <div>剪切解团聚: 100%</div>
+              </div>
+            </div>
+          </div>
+          <div class="data-card">
+            <h3>🔬 多尺度模型</h3>
+            <div id="modelDetails">
+              <div style="font-size: 11px; opacity: 0.8;">
+                <div>Kapitza热阻贡献: 0.0%</div>
+                <div>逾渗贡献: 0.0%</div>
+                <div>布朗运动贡献: 0.0%</div>
+                <div>幂律指数: 1.00</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-panel">
+        <div class="control-panel">
+          <h2>⚙️ 参数控制</h2>
+          
+          <div class="control-group">
+            <label>
+              <span>颗粒浓度 (φ)</span>
+              <input type="range" id="concentration" min="0" max="10" step="0.1" value="2">
+              <span class="value-display" id="concentrationValue">2.0%</span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>颗粒形状</span>
+              <select id="particleShape">
+                <option value="sphere">球形 (Sphere)</option>
+                <option value="cylinder">圆柱形 (Cylinder)</option>
+                <option value="platelet">片状 (Platelet)</option>
+                <option value="brick">砖形 (Brick)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>剪切速率 (γ̇)</span>
+              <input type="range" id="shearRate" min="0" max="1000" step="10" value="100">
+              <span class="value-display" id="shearRateValue">100 s⁻¹</span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>颗粒尺寸</span>
+              <input type="range" id="particleSize" min="10" max="100" step="5" value="30">
+              <span class="value-display" id="particleSizeValue">30 nm</span>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>基液类型</span>
+              <select id="baseFluid">
+                <option value="water">水 (Water)</option>
+                <option value="ethylene_glycol">乙二醇 (Ethylene Glycol)</option>
+                <option value="engine_oil">机油 (Engine Oil)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>颗粒材料</span>
+              <select id="particleMaterial">
+                <option value="al2o3">Al₂O₃ (氧化铝)</option>
+                <option value="cuo">CuO (氧化铜)</option>
+                <option value="tio2">TiO₂ (二氧化钛)</option>
+                <option value="cu">Cu (铜)</option>
+                <option value="ag">Ag (银)</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="control-group">
+            <label>
+              <span>温度</span>
+              <input type="range" id="temperature" min="10" max="80" step="1" value="25">
+              <span class="value-display" id="temperatureValue">25°C</span>
+            </label>
+          </div>
+
+          <div class="control-group checkbox-group">
+            <label>
+              <input type="checkbox" id="showHeatLines" checked>
+              <span>显示热流线</span>
+            </label>
+            <label>
+              <input type="checkbox" id="showBrownian" checked>
+              <span>布朗运动动画</span>
+            </label>
+            <label>
+              <input type="checkbox" id="showAggregation" checked>
+              <span>显示逾渗路径</span>
+            </label>
+          </div>
+
+          <div class="button-group">
+            <button id="saveParamsBtn" class="btn btn-primary">💾 保存参数</button>
+            <button id="saveSnapshotBtn" class="btn btn-secondary">📸 保存快照</button>
+            <button id="resetBtn" class="btn btn-warning">🔄 重置</button>
+          </div>
+        </div>
+
+        <div class="saved-data-panel">
+          <h2>📊 已保存数据</h2>
+          <div class="tabs">
+            <button class="tab-btn active" data-tab="parameters">参数列表</button>
+            <button class="tab-btn" data-tab="snapshots">快照记录</button>
+          </div>
+          <div class="tab-content" id="parametersTab">
+            <div id="parametersList" class="list-container">
+              <p class="empty-message">暂无保存的参数</p>
+            </div>
+          </div>
+          <div class="tab-content hidden" id="snapshotsTab">
+            <div id="snapshotsList" class="list-container">
+              <p class="empty-message">暂无保存的快照</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="optimization-panel">
+          <h2>🎯 配方优化推荐</h2>
+          <div class="control-group">
+            <label>
+              <span>应用场景</span>
+              <select id="optimizationApp">
+                <option value="heat_exchanger">🔥 换热器</option>
+                <option value="electronics_cooling">💻 电子冷却</option>
+                <option value="solar_thermal">☀️ 太阳能集热</option>
+                <option value="cooling_system">❄️ 冷却系统</option>
+              </select>
+            </label>
+          </div>
+          <button id="runOptimizationBtn" class="btn btn-primary">⚡ 运行优化推荐</button>
+          <div id="optimizationResults" class="optimization-results">
+            <p class="empty-message">点击上方按钮获取优化推荐</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="model-info">
+      <h3>📐 物理模型说明</h3>
+      <div class="info-grid">
+        <div class="info-item">
+          <strong>有效介质理论 (Maxwell-Garnett):</strong>
+          <code>k_nf = k_bf × (k_p + 2k_bf + 2φ(k_p - k_bf)) / (k_p + 2k_bf - φ(k_p - k_bf))</code>
+        </div>
+        <div class="info-item">
+          <strong>布朗运动修正 (Koo-Kleinstreuer):</strong>
+          <code>k_brownian = 5 × 10⁴ × β × φ × ρ_bf × c_p_bf × √(k_B × T / (ρ_p × d_p))</code>
+        </div>
+        <div class="info-item">
+          <strong>黏度模型 (Batchelor):</strong>
+          <code>μ_nf = μ_bf × (1 + 2.5φ + 6.2φ²)</code>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="saveModal" class="modal hidden">
+    <div class="modal-content">
+      <h3>保存参数配置</h3>
+      <input type="text" id="paramName" placeholder="输入参数名称..." value="我的纳米流体配置">
+      <div class="modal-buttons">
+        <button id="confirmSaveBtn" class="btn btn-primary">确认保存</button>
+        <button id="cancelSaveBtn" class="btn btn-secondary">取消</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="nanofluid_model.js"></script>
+  <script src="webgl_renderer.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
